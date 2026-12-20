@@ -1,0 +1,110 @@
+'use strict';
+const el=s=>document.getElementById(s);
+const root=new URL('./',location.href);
+const bytes=s=>new TextEncoder().encode(s);
+let session=null;
+let worker;
+async function connect(){
+ if(!window.isSecureContext||!window.crypto?.subtle||!navigator.serviceWorker)throw Error('unsupported');
+ const reg=await navigator.serviceWorker.register('v/worker.js',{scope:'./v/',updateViaCache:'none'});
+ const w=reg.installing||reg.waiting||reg.active;
+ if(!w)throw Error();
+ if(w.state!=='activated')await new Promise((ok,no)=>{
+   const t=setTimeout(no,18000);
+   w.addEventListener('statechange',()=>{
+     if(w.state==='activated'){clearTimeout(t);ok()}
+     if(w.state==='redundant'){clearTimeout(t);no()}
+   });
+ });
+ worker=w;
+}
+async function unpack(key,blob,name) {
+ const data=new Uint8Array(blob);
+ return crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12),additionalData:bytes(name)},key,data.subarray(12));
+}
+async function cipher(file){
+ const r=await fetch(new URL('s/'+file+'.bin',root),{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
+ if(!r.ok)throw Error('fetch');
+ return r.arrayBuffer();
+}
+function lock(){
+ session=null;
+ el('reader').hidden=true;
+ document.querySelector('iframe')?.remove();
+ document.querySelector('main').hidden=false;
+ el('status').textContent='';
+ el('key').value='';
+}
+el('exit').onclick=()=>{lock();el('key').focus()};
+window.addEventListener('pagehide',lock);
+const loads=new Map();
+async function decoded(s,name){
+ const file=s.files[name]?.[0];
+ if(!file||!/^[a-f0-9]{32}$/.test(file))throw Error();
+ const id=s.id+file;
+ if(!loads.has(id)){
+   const load=cipher(file).then(buf=>unpack(s.key,buf,name)).then(data=>{
+     if(s.files[name][1].startsWith('video/')&&s===session)s.video={name,data};
+     return data;
+   }).finally(()=>loads.delete(id));
+   loads.set(id,load);
+ }
+ return loads.get(id);
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',async e=>{
+ const s=session;
+ if(!s||e.data?.id!==s.id||e.source?.scriptURL!==new URL('v/worker.js',root).href)return;
+ const port=e.ports[0],name=e.data.name;
+ if(!port||typeof name!=='string')return;
+ try{
+   if(!Object.hasOwn(s.files,name))return port.postMessage({status:404});
+   const [,type,n]=s.files[name];
+   const headers={'Content-Type':type,'Content-Length':String(n),'Cache-Control':'private,no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
+   if(e.data.head)return port.postMessage({status:200,headers});
+   const data=s.video?.name===name?s.video.data:await decoded(s,name);
+   if(session!==s||data.byteLength!==n)throw Error();
+   const m=/^bytes=(\d*)-(\d*)$/.exec(e.data.range||'');
+   let low=0,high=n-1;
+   if(m){
+     low=m[1]?Number(m[1]):Math.max(0,n-Number(m[2]));
+     high=m[1]&&m[2]?Math.min(n-1,Number(m[2])):n-1;
+     if(low>high||low>=n)return port.postMessage({status:416});
+     headers['Content-Range']='bytes '+low+'-'+high+'/'+n;
+     headers['Content-Length']=String(high-low+1);
+   }
+   headers['Accept-Ranges']='bytes';
+   const chunk=data.slice(low,high+1);
+   port.postMessage({status:m?206:200,headers,chunk},[chunk]);
+ }catch{port.postMessage({status:503})}
+});
+el('gate').onsubmit=async event=>{
+ event.preventDefault();
+ const button=el('gate').querySelector('button');
+ if(button.disabled)return;
+ button.disabled=true;
+ el('status').textContent='確認しています…';
+ let secret=el('key').value.trim();
+ el('key').value='';
+ try{
+   await connect();
+   const data=new Uint8Array(await cipher('entry'));
+   const base=await crypto.subtle.importKey('raw',bytes(secret),'PBKDF2',false,['deriveKey']);
+   secret='';
+   const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:data.slice(0,16)},base,{name:'AES-GCM',length:256},false,['decrypt']);
+   const clear=await unpack(key,data.slice(16),'entry');
+   const files=JSON.parse(new TextDecoder().decode(clear));
+   const id=crypto.randomUUID();
+   session={files,key,id};
+   const iframe=document.createElement('iframe');
+   iframe.allowFullscreen=true;
+   iframe.title='運営確認用教材';
+   iframe.src=new URL('v/'+id+'/index.html',root).href;
+   el('reader').append(iframe);
+   document.querySelector('main').hidden=true;
+   el('reader').hidden=false;
+   el('status').textContent='';
+ }catch(e){
+   lock();
+   el('status').textContent=e?.name==='OperationError'?'開けませんでした。合言葉をもう一度ご確認ください。':'読み込めませんでした。Chrome、Edge または Safari の通常タブでURLを開き直してください。';
+ }finally{button.disabled=false}
+};

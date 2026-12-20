@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>運営メンバー専用｜事前確認</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; worker-src 'self'; frame-src 'self'; form-action 'none'; base-uri 'none'">
+<script defer src="entry.js"></script>
+<style>
+[hidden]{display:none!important}
+#reader{position:fixed;inset:0;display:flex;flex-direction:column;background:white}
+#reader div{display:flex;align-items:center;gap:12px;justify-content:center;color:white;background:#073f43;padding:.28rem;font-size:.9rem}
+#reader button{width:auto;margin:0;background:none;border:1px solid #9fc5bf;border-radius:.4rem;padding:.17rem .75rem;font-size:.88rem}
+#reader iframe{width:100%;flex:1;border:none}
+
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;color:#103b40;background:#edf5f3;font:1rem/1.75 system-ui,"Yu Gothic",Meiryo,sans-serif}
+main{background:white;box-shadow:0 .8rem 4rem #164d5110;border-radius:1.25rem;max-width:29rem;width:calc(100% - 2rem);padding:clamp(1.4rem,5vw,2.6rem)}
+svg{width:2.3rem;color:#016762;vertical-align:middle;margin-right:.6rem}
+b{color:#016762;letter-spacing:.06em;font-size:.94rem}h1{font-size:1.65rem;line-height:1.5;margin:1.4rem 0 .4rem}p{margin:.5rem 0 1.3rem;color:#3e5559}
+label{font-weight:600}input,button{min-width:0;width:100%;border:1px solid #658587;border-radius:.5rem;padding:.8rem;font:inherit}
+input{margin:.45rem 0 0}button{background:#006861;border:0;color:white;font-weight:700;cursor:pointer;margin-top:1rem}button:disabled{opacity:.65;cursor:progress}
+:focus-visible{outline:3px solid #00768d;outline-offset:3px}small{display:block;color:#49686c;font-size:.9rem;margin-top:1rem}
+#status:not(:empty){margin:.75rem 0 0;color:#a23419;font-weight:600}
+</style>
+</head>
+<body><main>
+<b><svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="7" y="16" width="26" height="20" rx="4"/><path d="M12 16V11a8 8 0 0 1 16 0v5M20 24v5"/><circle cx="20" cy="24" r="1.5"/></svg>運営メンバー専用</b>
+<h1>公開前の教材を確認する</h1>
+<p>共有された確認用の合言葉を入力してください。合言葉はこの端末内でのみ使用します。</p>
+<form id="gate" method="dialog">
+<label for="key">確認用の合言葉</label>
+<input id="key" type="password" inputmode="text" autocomplete="off" autocapitalize="none" spellcheck="false" required maxlength="90" aria-describedby="status">
+<div id="status" role="alert"></div>
+<button type="submit">教材を開く</button>
+</form>
+<small>サイトのURLや合言葉、教材は運営メンバー以外に共有しないでください。</small>
+<noscript>ブラウザのJavaScriptを有効にしてください。</noscript></main>
+<section id="reader" hidden><div>運営確認用　公開前・転送不可<button id="exit">退出</button></div></section>
+</body></html>
