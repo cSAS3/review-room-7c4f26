@@ -23,7 +23,7 @@ async function unpack(key,blob,name) {
  return crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12),additionalData:bytes(name)},key,data.subarray(12));
 }
 async function cipher(file){
- const r=await fetch(new URL('s/'+file+'.bin?v=20261223c',root),{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
+ const r=await fetch(new URL('s/'+file+'.bin?v=20261223d',root),{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
  if(!r.ok)throw Error('fetch');
  return r.arrayBuffer();
 }
