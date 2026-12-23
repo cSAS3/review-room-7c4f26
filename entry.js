@@ -23,7 +23,7 @@ async function unpack(key,blob,name) {
  return crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12),additionalData:bytes(name)},key,data.subarray(12));
 }
 async function cipher(file){
- const r=await fetch(new URL('s/'+file+'.bin'+(file==='entry'?'?v=20261223':''),root),{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
+ const r=await fetch(new URL('s/'+file+'.bin?v=20261223b',root),{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
  if(!r.ok)throw Error('fetch');
  return r.arrayBuffer();
 }
@@ -41,7 +41,8 @@ function switchView(show){
  const frame=document.createElement('iframe');
  frame.allowFullscreen=true;
  frame.title=show?'成果展':'図鑑・比較ラボ';
- frame.src=new URL('v/'+session.id+'/'+(show?'results/index.html':'index.html'),root).href;
+ const hash=show&&/^#team-[1-9]$/.test(location.hash)?location.hash:'';
+ frame.src=new URL('v/'+session.id+'/'+(show?'results/index.html'+hash:'index.html'),root).href;
  document.querySelector('iframe')?.remove();
  el('reader').append(frame);
  session.video=null;
@@ -72,6 +73,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
  let name=e.data.name;
  if(!port||typeof name!=='string')return;
  try{
+   if(Object.hasOwn(s.files,'patch/'+name))name='patch/'+name;
    if(!Object.hasOwn(s.files,name))return port.postMessage({status:404});
    // Some unmodified files are shared with the atlas; use their original paths.
    if(s.files[name][3])name=s.files[name][3];
@@ -114,7 +116,7 @@ el('gate').onsubmit=async event=>{
    session={files,key,id};
    const hasShow=Object.hasOwn(files,'results/index.html');
    el('show').hidden=el('atlas').hidden=!hasShow;
-   switchView(hasShow);
+   switchView(hasShow&&location.hash!=='#atlas');
    document.querySelector('main').hidden=true;
    el('reader').hidden=false;
    el('status').textContent='';
