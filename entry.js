@@ -23,7 +23,7 @@ async function unpack(key,blob,name) {
  return crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12),additionalData:bytes(name)},key,data.subarray(12));
 }
 async function cipher(file){
- const r=await fetch(new URL('s/'+file+'.bin',root),{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
+ const r=await fetch(new URL('s/'+file+'.bin'+(file==='entry'?'?v=20261223':''),root),{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
  if(!r.ok)throw Error('fetch');
  return r.arrayBuffer();
 }
@@ -36,6 +36,20 @@ function lock(){
  el('key').value='';
 }
 el('exit').onclick=()=>{lock();el('key').focus()};
+function switchView(show){
+ if(!session)return;
+ const frame=document.createElement('iframe');
+ frame.allowFullscreen=true;
+ frame.title=show?'成果展':'図鑑・比較ラボ';
+ frame.src=new URL('v/'+session.id+'/'+(show?'results/index.html':'index.html'),root).href;
+ document.querySelector('iframe')?.remove();
+ el('reader').append(frame);
+ session.video=null;
+ el('show').setAttribute('aria-pressed',String(show));
+ el('atlas').setAttribute('aria-pressed',String(!show));
+}
+el('show').onclick=()=>switchView(true);
+el('atlas').onclick=()=>switchView(false);
 window.addEventListener('pagehide',lock);
 const loads=new Map();
 async function decoded(s,name){
@@ -54,10 +68,13 @@ async function decoded(s,name){
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',async e=>{
  const s=session;
  if(!s||e.data?.id!==s.id||e.source?.scriptURL!==new URL('v/worker.js',root).href)return;
- const port=e.ports[0],name=e.data.name;
+ const port=e.ports[0];
+ let name=e.data.name;
  if(!port||typeof name!=='string')return;
  try{
    if(!Object.hasOwn(s.files,name))return port.postMessage({status:404});
+   // Some unmodified files are shared with the atlas; use their original paths.
+   if(s.files[name][3])name=s.files[name][3];
    const [,type,n]=s.files[name];
    const headers={'Content-Type':type,'Content-Length':String(n),'Cache-Control':'private,no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
    if(e.data.head)return port.postMessage({status:200,headers});
@@ -95,11 +112,9 @@ el('gate').onsubmit=async event=>{
    const files=JSON.parse(new TextDecoder().decode(clear));
    const id=crypto.randomUUID();
    session={files,key,id};
-   const iframe=document.createElement('iframe');
-   iframe.allowFullscreen=true;
-   iframe.title='運営確認用教材';
-   iframe.src=new URL('v/'+id+'/index.html',root).href;
-   el('reader').append(iframe);
+   const hasShow=Object.hasOwn(files,'results/index.html');
+   el('show').hidden=el('atlas').hidden=!hasShow;
+   switchView(hasShow);
    document.querySelector('main').hidden=true;
    el('reader').hidden=false;
    el('status').textContent='';
