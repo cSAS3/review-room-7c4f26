@@ -23,7 +23,7 @@ async function unpack(key,blob,name) {
  return crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12),additionalData:bytes(name)},key,data.subarray(12));
 }
 async function cipher(file){
- const r=await fetch(new URL('s/'+file+'.bin?v=20261223d',root),{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
+ const r=await fetch(new URL('s/'+file+'.bin?v=20261223e',root),{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
  if(!r.ok)throw Error('fetch');
  return r.arrayBuffer();
 }
@@ -36,21 +36,32 @@ function lock(){
  el('key').value='';
 }
 el('exit').onclick=()=>{lock();el('key').focus()};
-function switchView(show){
+const tabs=['show','flight','atlas'];
+function mark(view){
+ for(const name of tabs) el(name).setAttribute('aria-pressed',String(name===view));
+}
+function switchView(view){
  if(!session)return;
  const frame=document.createElement('iframe');
  frame.allowFullscreen=true;
- frame.title=show?'成果展':'図鑑・比較ラボ';
- const hash=show&&/^#team-[1-9]$/.test(location.hash)?location.hash:'';
- frame.src=new URL('v/'+session.id+'/'+(show?'results/index.html'+hash:'index.html'),root).href;
+ const hash=view==='show'&&/^#team-[1-9]$/.test(location.hash)?location.hash:'';
+ const path={show:'results/index.html',flight:'kingfisher/r41/index.html',atlas:'index.html'}[view];
+ frame.title=el(view).textContent;
+ frame.src=new URL('v/'+session.id+'/'+path+hash,root).href;
+ frame.onload=()=>{
+   if(!frame.isConnected||!session)return;
+   const path=frame.contentDocument?.location.pathname;
+   if(!path)return;
+   const tab=path.includes('/kingfisher/r41/')?'flight':path.includes('/results/')?'show':'atlas';
+   mark(tab);
+   frame.title=el(tab).textContent;
+ };
  document.querySelector('iframe')?.remove();
  el('reader').append(frame);
  session.video=null;
- el('show').setAttribute('aria-pressed',String(show));
- el('atlas').setAttribute('aria-pressed',String(!show));
+ mark(view);
 }
-el('show').onclick=()=>switchView(true);
-el('atlas').onclick=()=>switchView(false);
+for(const name of tabs)el(name).onclick=()=>switchView(name);
 window.addEventListener('pagehide',lock);
 const loads=new Map();
 async function decoded(s,name){
@@ -116,7 +127,8 @@ el('gate').onsubmit=async event=>{
    session={files,key,id};
    const hasShow=Object.hasOwn(files,'results/index.html');
    el('show').hidden=el('atlas').hidden=!hasShow;
-   switchView(hasShow&&location.hash!=='#atlas');
+   el('flight').hidden=!Object.hasOwn(files,'kingfisher/r41/index.html');
+   switchView(location.hash==='#flight'&&!el('flight').hidden?'flight':hasShow&&location.hash!=='#atlas'?'show':'atlas');
    document.querySelector('main').hidden=true;
    el('reader').hidden=false;
    el('status').textContent='';

@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>運営メンバー専用｜事前確認</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; worker-src 'self'; frame-src 'self'; form-action 'none'; base-uri 'none'">
-<script defer src="entry.js?v=20261223d"></script>
+<script defer src="entry.js?v=20261223e"></script>
 <style>
 [hidden]{display:none!important}
 #reader{position:fixed;inset:0;display:flex;flex-direction:column;background:white}
@@ -20,6 +20,8 @@
 #reader iframe{min-height:0}
 @media(max-width:600px){#reader div{gap:6px;font-size:12px}#reader button{font-size:13px;padding:.24rem .5rem}.wide{display:none}}
 #reader iframe{width:100%;flex:1;border:none}
+@media(max-width:480px){#reader div{gap:4px}#reader button{font-size:12px;padding:.38rem .36rem}}
+@media(max-width:375px){#reader div>span{display:none}}
 
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;color:#103b40;background:#edf5f3;font:1rem/1.75 system-ui,"Yu Gothic",Meiryo,sans-serif}
@@ -44,5 +46,5 @@ input{margin:.45rem 0 0}button{background:#006861;border:0;color:white;font-weig
 </form>
 <small>サイトのURLや合言葉、教材は運営メンバー以外に共有しないでください。</small>
 <noscript>ブラウザのJavaScriptを有効にしてください。</noscript></main>
-<section id="reader" hidden><div><span><span class="wide">運営確認用　</span>転送不可</span><button type="button" id="show" hidden>成果展</button><button type="button" id="atlas" hidden>図鑑・比較ラボ</button><button type="button" id="exit">退出</button></div></section>
+<section id="reader" hidden><div><span><span class="wide">運営確認用　</span>転送不可</span><button type="button" id="show" hidden>成果展</button><button type="button" id="flight" hidden>上昇飛行</button><button type="button" id="atlas" hidden>図鑑・比較ラボ</button><button type="button" id="exit">退出</button></div></section>
 </body></html>
